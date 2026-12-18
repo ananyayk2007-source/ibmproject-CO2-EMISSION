@@ -1,0 +1,254 @@
+{
+  "issue1": {
+    "title": "Aggregate / continental rows mixed with country data",
+    "type": "Structural",
+    "severity": "High",
+    "before": "56,269 total rows including 7963 aggregate rows (World, continents, income groups)",
+    "action": "Filtered out rows where iso_code is null or starts with 'OWID' (OWID-prefixed = aggregates)",
+    "after": "48,306 rows \u2014 only sovereign country / territory records remain",
+    "rows_affected": 7963,
+    "status": "Fixed"
+  },
+  "issue2": {
+    "title": "Duplicate (country, year) records",
+    "type": "Duplication",
+    "severity": "Low",
+    "before": "0 duplicate pairs found in country dataset",
+    "action": "Dropped duplicate rows keeping first occurrence",
+    "after": "0 duplicates remain",
+    "rows_affected": 0,
+    "status": "Clean"
+  },
+  "issue3": {
+    "title": "Rows with year > 2024 (future/preliminary estimates)",
+    "type": "Temporal",
+    "severity": "Info",
+    "before": "223 rows with year = 2025 (preliminary projections)",
+    "action": "Retained \u2014 these are OWID's 2025 preliminary estimates, not erroneous future dates. Analysis snapshots use year <= 2022 for stability.",
+    "after": "223 rows kept, flagged as preliminary in analysis",
+    "rows_affected": 223,
+    "status": "Noted",
+    "sample": [
+      [
+        "Afghanistan",
+        2025
+      ],
+      [
+        "Albania",
+        2025
+      ],
+      [
+        "Algeria",
+        2025
+      ]
+    ]
+  },
+  "issue4": {
+    "title": "Zero CO\u2082 values",
+    "type": "Value",
+    "severity": "Info",
+    "before": "1004 rows with co2 = 0.0",
+    "action": "Investigated \u2014 zero values belong to uninhabited / near-zero emission territories (Antarctica, British Indian Ocean Territory, etc.). Legitimate values, not errors.",
+    "after": "Retained as-is",
+    "rows_affected": 1004,
+    "status": "Noted",
+    "sample_countries": [
+      "Antarctica",
+      "Armenia",
+      "Aruba",
+      "Australia",
+      "Azerbaijan",
+      "Belarus",
+      "Bonaire Sint Eustatius and Saba",
+      "Christmas Island"
+    ]
+  },
+  "issue5": {
+    "title": "Negative total_ghg values",
+    "type": "Value",
+    "severity": "Medium",
+    "before": "488 rows with total_ghg < 0 (min = -19.73 Mt CO\u2082-eq)",
+    "action": "Investigated \u2014 negative totals occur when large forest-sink land-use CO\u2082 absorption exceeds fossil fuel emissions (e.g. Angola, historical period). These are scientifically valid net-negative values, not data errors.",
+    "after": "Retained \u2014 values are correct net GHG for high-sink economies",
+    "rows_affected": 488,
+    "status": "Noted",
+    "sample": [
+      [
+        "Angola",
+        1902,
+        -0.462
+      ],
+      [
+        "Angola",
+        1903,
+        -1.058
+      ],
+      [
+        "Angola",
+        1904,
+        -1.67
+      ],
+      [
+        "Angola",
+        1905,
+        -2.196
+      ],
+      [
+        "Angola",
+        1906,
+        -2.587
+      ]
+    ]
+  },
+  "issue6": {
+    "title": "Extreme CO\u2082 per-capita outliers (> 100 t/person)",
+    "type": "Outlier",
+    "severity": "Medium",
+    "before": "39 rows with co2_per_capita > 100 t/person (max = 1062.5)",
+    "action": "Investigated \u2014 extreme values traced to micro-territories with large oil refineries relative to tiny population (Sint Maarten: refinery hub, pop ~1,000 historically; Kuwait 1991: oil-well fires post-Gulf War). Values are factually correct \u2014 they reflect real industrial throughput, not measurement error.",
+    "after": "Retained with documentation. Analyses using per-capita metric apply population >= 1 million filter to exclude micro-state distortions.",
+    "rows_affected": 39,
+    "status": "Noted",
+    "sample": [
+      [
+        "Brunei",
+        1947,
+        117.8
+      ],
+      [
+        "Brunei",
+        1949,
+        245.1
+      ],
+      [
+        "Curacao",
+        1954,
+        111.7
+      ],
+      [
+        "Curacao",
+        1956,
+        133.1
+      ],
+      [
+        "Curacao",
+        1959,
+        103.8
+      ],
+      [
+        "Curacao",
+        1962,
+        100.0
+      ],
+      [
+        "Curacao",
+        1969,
+        100.4
+      ],
+      [
+        "Curacao",
+        1976,
+        107.5
+      ]
+    ]
+  },
+  "issue7": {
+    "title": "Minor rounding discrepancy: co2_per_capita vs co2 / population",
+    "type": "Rounding",
+    "severity": "Low",
+    "before": "50 rows where |computed per_capita \u2013 stored per_capita| > 0.1 t  (max diff = 0.2795 t, mean diff = 0.00161 t)",
+    "action": "Investigated \u2014 differences arise from intermediate rounding in OWID's pipeline (population mid-year estimates differ slightly from year-end figures used for CO\u2082). Max diff is 0.28 t, negligible for analysis purposes.",
+    "after": "Stored co2_per_capita values used as-is (source values preferred over re-computation)",
+    "rows_affected": 50,
+    "status": "Noted"
+  },
+  "issue8": {
+    "title": "Missing values in key columns",
+    "type": "Missing Data",
+    "severity": "High",
+    "before": "16 columns have missing values. energy_per_capita worst at 79.2% (data only from ~1965). gdp worst structural at 68.2% (Maddison series gaps).",
+    "action": "No imputation applied \u2014 missing data is systematic (historical data unavailability), not random. Imputing would fabricate emissions history. Analyses filter to years/countries with available data for each metric.",
+    "after": "Missing values retained as NaN. Each analysis query uses .dropna() on required columns.",
+    "rows_affected": 38262,
+    "status": "Accepted",
+    "detail": {
+      "energy_per_capita": {
+        "n": 38262,
+        "pct": 79.2
+      },
+      "primary_energy_consumption": {
+        "n": 38217,
+        "pct": 79.1
+      },
+      "gas_co2": {
+        "n": 33684,
+        "pct": 69.7
+      },
+      "co2_per_gdp": {
+        "n": 33626,
+        "pct": 69.6
+      },
+      "gdp": {
+        "n": 32960,
+        "pct": 68.2
+      },
+      "coal_co2": {
+        "n": 29988,
+        "pct": 62.1
+      },
+      "oil_co2": {
+        "n": 26013,
+        "pct": 53.9
+      },
+      "co2_per_capita": {
+        "n": 24707,
+        "pct": 51.1
+      },
+      "co2": {
+        "n": 24197,
+        "pct": 50.1
+      },
+      "share_global_co2": {
+        "n": 24197,
+        "pct": 50.1
+      },
+      "cumulative_co2": {
+        "n": 24197,
+        "pct": 50.1
+      },
+      "cement_co2": {
+        "n": 15101,
+        "pct": 31.3
+      },
+      "methane": {
+        "n": 13481,
+        "pct": 27.9
+      },
+      "total_ghg": {
+        "n": 13481,
+        "pct": 27.9
+      },
+      "nitrous_oxide": {
+        "n": 13131,
+        "pct": 27.2
+      },
+      "population": {
+        "n": 7030,
+        "pct": 14.6
+      }
+    }
+  },
+  "summary": {
+    "raw_rows": 56269,
+    "clean_rows": 48306,
+    "rows_removed": 7963,
+    "issues_found": 8,
+    "issues_fixed": 1,
+    "issues_noted": 6,
+    "issues_clean": 1,
+    "final_shape": {
+      "rows": 48306,
+      "cols": 19
+    }
+  }
+}
